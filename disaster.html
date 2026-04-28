@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DisasterAid Navigator — Emergency Relief System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070d1a;
+  --surface:#0d1526;
+  --surface2:#121d30;
+  --surface3:#19263d;
+  --accent:#f59e0b;
+  --accent-dim:rgba(245,158,11,0.12);
+  --red:#ef4444;
+  --red-dim:rgba(239,68,68,0.12);
+  --blue:#3b82f6;
+  --blue-dim:rgba(59,130,246,0.12);
+  --green:#10b981;
+  --green-dim:rgba(16,185,129,0.12);
+  --text:#e2e8f0;
+  --text-muted:#64748b;
+  --text-faint:#2d4060;
+  --border:#1a2d4a;
+  --border-bright:#24405f;
+  --font-data:'Space Mono',monospace;
+  --font-body:'DM Sans',sans-serif;
+  --radius:10px;
+  --radius-sm:6px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-body)}
+
+/* ─── SCROLLBAR ─────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:3px}
+
+/* ─── APP SHELL ─────────────────────────── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ─── SIDEBAR ───────────────────────────── */
+.sidebar{
+  width:64px;background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  align-items:center;padding:14px 0 10px;gap:2px;
+  flex-shrink:0;z-index:20;
+}
+.logo-mark{
+  width:38px;height:38px;background:var(--accent);
+  border-radius:10px;display:flex;align-items:center;
+  justify-content:center;margin-bottom:18px;
+  box-shadow:0 0 20px rgba(245,158,11,0.3);
+}
+.logo-svg{width:22px;height:22px}
+.nav-btn{
+  width:44px;height:44px;border:none;background:transparent;
+  border-radius:var(--radius-sm);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;font-size:19px;
+  transition:background 0.15s,transform 0.1s;
+  position:relative;color:var(--text-muted);
+}
+.nav-btn:hover{background:var(--surface2);color:var(--text);transform:scale(1.05)}
+.nav-btn.active{background:var(--accent-dim);color:var(--accent)}
+.nav-btn .tip{
+  position:absolute;left:54px;top:50%;transform:translateY(-50%);
+  background:#0a1422;border:1px solid var(--border-bright);
+  color:var(--text);padding:5px 10px;border-radius:6px;
+  font-size:12px;font-family:var(--font-body);white-space:nowrap;
+  pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:100;
+}
+.nav-btn:hover .tip{opacity:1}
+.nav-divider{width:28px;height:1px;background:var(--border);margin:8px 0}
+.sidebar-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+
+/* ─── MAIN ───────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* ─── TOPBAR ─────────────────────────────── */
+.topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:10px 22px;display:flex;align-items:center;
+  justify-content:space-between;flex-shrink:0;
+  min-height:56px;
+}
+.topbar-left{display:flex;flex-direction:column;gap:3px}
+.topbar-brand{font-family:var(--font-data);font-size:13px;color:var(--accent);letter-spacing:0.08em;font-weight:700}
+.ticker{
+  display:flex;gap:20px;overflow:hidden;
+  font-family:var(--font-data);font-size:10px;color:var(--text-muted);
+}
+.ticker-item .zone-name{color:var(--accent)}
+.topbar-right{display:flex;gap:18px;align-items:center}
+.status-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--green-dim);border:1px solid rgba(16,185,129,0.25);
+  border-radius:20px;padding:4px 12px;
+}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+.status-txt{font-size:11px;font-family:var(--font-data);color:var(--green)}
+.clock{font-family:var(--font-data);font-size:12px;color:var(--text-muted)}
+
+/* ─── CONTENT ────────────────────────────── */
+.content{
+  flex:1;overflow-y:auto;padding:22px 24px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.tab-panel{animation:fadeUp 0.2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── SECTION TITLE ──────────────────────── */
+.sec{
+  font-family:var(--font-data);font-size:10px;
+  color:var(--text-muted);letter-spacing:0.14em;
+  text-transform:uppercase;margin-bottom:16px;
+  padding-bottom:10px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sec-badge{
+  background:var(--accent-dim);color:var(--accent);
+  border:1px solid rgba(245,158,11,0.25);border-radius:20px;
+  padding:2px 10px;font-size:10px;
+}
+
+/* ─── METRIC GRID ────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.metric-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px 18px;
+  position:relative;overflow:hidden;
+}
+.metric-card::after{
+  content:'';position:absolute;top:0;right:0;
+  width:60px;height:60px;border-radius:50%;
+  opacity:0.07;transform:translate(20px,-20px);
+}
+.metric-card.c-red::after{background:var(--red)}
+.metric-card.c-amber::after{background:var(--accent)}
+.metric-card.c-blue::after{background:var(--blue)}
+.metric-card.c-green::after{background:var(--green)}
+.m-label{font-size:10px;color:var(--text-muted);font-family:var(--font-data);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px}
+.m-value{font-family:var(--font-data);font-size:26px;font-weight:700;line-height:1}
+.m-sub{font-size:11px;color:var(--text-muted);margin-top:5px}
+
+/* ─── ZONE CARDS ─────────────────────────── */
+.zone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:22px}
+.zone-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;
+  position:relative;overflow:hidden;cursor:pointer;
+  transition:border-color 0.2s,transform 0.2s;
+}
+.zone-card:hover{border-color:var(--border-bright);transform:translateY(-2px)}
+.zone-card .side-bar{
+  position:absolute;top:0;left:0;
+  width:3px;height:100%;border-radius:10px 0 0 10px;
+}
+.zone-card .zone-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.zone-rank-wrap{display:flex;align-items:center;gap:9px}
+.rank-num{
+  width:26px;height:26px;border-radius:7px;
+  background:var(--surface3);display:flex;align-items:center;
+  justify-content:center;font-family:var(--font-data);
+  font-size:12px;font-weight:700;flex-shrink:0;
+}
+.rn1{background:rgba(239,68,68,0.2);color:#f87171}
+.rn2{background:rgba(245,158,11,0.2);color:var(--accent)}
+.rn3{background:rgba(59,130,246,0.2);color:#60a5fa}
+.zone-name{font-weight:600;font-size:15px;color:var(--text);line-height:1.2}
+.zone-dis{font-size:11px;color:var(--text-muted);font-family:var(--font-data);margin-top:1px}
+.pri-badge{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--font-data);white-space:nowrap}
+.b-crit{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+.b-high{background:rgba(245,158,11,0.15);color:var(--accent);border:1px solid rgba(245,158,11,0.3)}
+.b-med{background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)}
+.b-low{background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.zone-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+.z-stat{background:var(--surface2);border-radius:7px;padding:8px 11px}
+.z-stat-l{font-size:9px;color:var(--text-muted);font-family:var(--font-data);text-transform:uppercase;letter-spacing:0.08em}
+.z-stat-v{font-size:14px;font-weight:600;font-family:var(--font-data);color:var(--text);margin-top:2px}
+.score-bar-wrap{margin-top:2px}
+.score-bar-top{display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px}
+.score-bar-top span:first-child{color:var(--text-muted)}
+.score-track{height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.score-fill{height:100%;border-radius:2px;transition:width 0.7s cubic-bezier(.23,1,.32,1)}
+
+/* ─── ALLOC TABLE ────────────────────────── */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:22px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:11px 14px;font-family:var(--font-data);font-size:9px;color:var(--text-muted);letter-spacing:0.1em;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--surface2)}
+td{padding:14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:3px 9px;border-radius:4px;font-size:11px;font-family:var(--font-data);font-weight:700}
+.c-rescue{background:rgba(239,68,68,0.15);color:#f87171}
+.c-food{background:rgba(245,158,11,0.15);color:var(--accent)}
+.c-med{background:rgba(59,130,246,0.15);color:#60a5fa}
+.c-amb{background:rgba(16,185,129,0.15);color:#34d399}
+.explain{
+  background:var(--surface2);border-radius:6px;padding:8px 12px;
+  font-size:12px;color:var(--text-muted);
+  border-left:2px solid var(--surface3);font-style:italic;
+  line-height:1.5;max-width:300px;
+}
+
+/* ─── MAP GRID ───────────────────────────── */
+.map-container{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.map-zone{
+  border-radius:var(--radius);padding:18px;border:1px solid var(--border);
+  cursor:pointer;transition:transform 0.2s,border-color 0.2s;
+  text-align:center;
+}
+.map-zone:hover{transform:translateY(-3px);border-color:var(--border-bright)}
+.mz-icon{font-size:28px;margin-bottom:8px}
+.mz-name{font-weight:600;font-size:14px;margin-bottom:4px}
+.mz-score{font-family:var(--font-data);font-size:30px;font-weight:700;margin:8px 0 4px}
+.mz-pop{font-size:12px;color:var(--text-muted)}
+.mz-dis{font-size:10px;font-family:var(--font-data);margin-top:4px;color:var(--text-muted)}
+.formula-box{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px;margin-bottom:16px;
+}
+.formula{
+  font-family:var(--font-data);font-size:12px;color:var(--accent);
+  line-height:1.9;margin-bottom:12px;
+  background:var(--surface2);border-radius:8px;padding:14px 18px;
+  border-left:3px solid var(--accent);
+}
+.legend{display:flex;gap:20px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-muted)}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* ─── CHAT ───────────────────────────────── */
+.chat-shell{
+  display:flex;flex-direction:column;
+  height:calc(100vh - 130px);max-height:720px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+}
+.chat-header{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;background:var(--surface2);
+}
+.ai-avatar{
+  width:34px;height:34px;border-radius:8px;
+  background:var(--accent-dim);display:flex;align-items:center;
+  justify-content:center;font-size:17px;
+  border:1px solid rgba(245,158,11,0.25);
+}
+.ai-name{font-weight:600;font-size:14px}
+.ai-sub{font-size:11px;color:var(--text-muted);font-family:var(--font-data)}
+.ai-status{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--green);font-family:var(--font-data)}
+.chat-msgs{
+  flex:1;overflow-y:auto;padding:18px;
+  display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.msg{display:flex;gap:10px;align-items:flex-start;max-width:88%}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-av{
+  width:30px;height:30px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.msg-av.ai{background:var(--accent-dim);border:1px solid rgba(245,158,11,0.2)}
+.msg-av.user{background:var(--blue-dim);border:1px solid rgba(59,130,246,0.2)}
+.msg-body{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:11px 15px;
+  font-size:13.5px;line-height:1.65;color:var(--text);
+}
+.msg.user .msg-body{background:rgba(59,130,246,0.08);border-color:rgba(59,130,246,0.2)}
+.chat-quick{
+  display:flex;flex-wrap:wrap;gap:7px;
+  padding:10px 18px 0;
+}
+.qbtn{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:6px;padding:5px 11px;font-size:11px;
+  color:var(--text-muted);cursor:pointer;transition:all 0.15s;
+  font-family:var(--font-body);
+}
+.qbtn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+.chat-bar{
+  padding:14px 18px;border-top:1px solid var(--border);
+  display:flex;gap:10px;background:var(--surface2);
+}
+.chat-in{
+  flex:1;background:var(--surface3);border:1px solid var(--border);
+  border-radius:8px;padding:10px 15px;color:var(--text);
+  font-family:var(--font-body);font-size:13px;outline:none;
+  transition:border-color 0.15s;
+}
+.chat-in:focus{border-color:rgba(245,158,11,0.45)}
+.chat-in::placeholder{color:var(--text-muted)}
+.send-btn{
+  background:var(--accent);color:#000;border:none;
+  border-radius:8px;padding:10px 20px;cursor:pointer;
+  font-weight:700;font-size:13px;font-family:var(--font-body);
+  transition:background 0.15s,transform 0.1s;white-space:nowrap;
+}
+.send-btn:hover{background:#d97706;transform:scale(1.02)}
+.send-btn:disabled{background:var(--surface3);color:var(--text-muted);cursor:not-allowed;transform:none}
+.typing-dots{display:inline-flex;gap:4px;padding:4px 2px;align-items:center}
+.typing-dots span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:0.2s}
+.typing-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+
+/* ─── API KEY BANNER ─────────────────────── */
+.api-banner{
+  background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);
+  border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:14px;
+  display:flex;align-items:center;gap:12px;
+}
+.api-banner span{font-size:13px;color:var(--accent);flex:1}
+.api-input{
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:6px;padding:7px 12px;color:var(--text);
+  font-family:var(--font-data);font-size:12px;outline:none;width:240px;
+}
+.api-input:focus{border-color:rgba(245,158,11,0.5)}
+.api-save{
+  background:var(--accent);color:#000;border:none;
+  border-radius:6px;padding:7px 14px;cursor:pointer;
+  font-weight:700;font-size:12px;
+}
+
+/* ─── ADMIN ──────────────────────────────── */
+.form-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;margin-bottom:18px;
+}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:10px;color:var(--text-muted);font-family:var(--font-data);text-transform:uppercase;letter-spacing:0.08em}
+.fi{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:9px 13px;
+  color:var(--text);font-family:var(--font-body);font-size:13px;
+  outline:none;transition:border-color 0.15s;width:100%;
+}
+.fi:focus{border-color:rgba(245,158,11,0.45)}
+.fi option{background:var(--surface2)}
+.btn-add{
+  background:var(--accent);color:#000;border:none;
+  border-radius:8px;padding:11px 22px;cursor:pointer;
+  font-weight:600;font-size:13px;font-family:var(--font-body);
+  transition:background 0.15s;
+}
+.btn-add:hover{background:#d97706}
+.btn-rm{
+  background:var(--red-dim);color:#f87171;
+  border:1px solid rgba(239,68,68,0.3);
+  border-radius:6px;padding:5px 13px;cursor:pointer;
+  font-size:12px;font-family:var(--font-body);
+  transition:background 0.15s;
+}
+.btn-rm:hover{background:rgba(239,68,68,0.2)}
+
+/* ─── RESPONSIVE ─────────────────────────── */
+@media(max-width:900px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .map-container{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:620px){
+  .sidebar{width:52px}
+  .content{padding:14px 14px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .topbar{padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo-mark">
+      <svg class="logo-svg" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 2L13.5 8.5H20L14.5 12.5L16.5 19L11 15L5.5 19L7.5 12.5L2 8.5H8.5L11 2Z" fill="#000" stroke="#000" stroke-width="0.5"/>
+      </svg>
+    </div>
+    <button class="nav-btn active" onclick="setTab('dashboard')" id="btn-dashboard">
+      🗺️<span class="tip">Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('map')" id="btn-map">
+      📍<span class="tip">Zone Map</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('allocate')" id="btn-allocate">
+      📦<span class="tip">Resources</span>
+    </button>
+    <button class="nav-btn" onclick="setTab('chat')" id="btn-chat">
+      🤖<span class="tip">AI Advisor</span>
+    </button>
+    <div class="nav-divider"></div>
+    <div class="sidebar-bottom">
+      <button class="nav-btn" onclick="setTab('admin')" id="btn-admin">
+        ⚙️<span class="tip">Admin Panel</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-brand">DISASTERAID NAVIGATOR // EMERGENCY RESPONSE SYSTEM v2.1</div>
+        <div class="ticker" id="ticker"></div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill">
+          <div class="status-dot"></div>
+          <span class="status-txt">SYSTEM ACTIVE</span>
+        </div>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content" id="content"></main>
+
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════ */
+const zones = [
+  {id:1,name:"Ward Alpha",   type:"Flood Zone",      disaster:"Flooding",   severity:.85,population:14200,vulnerable:.35,distance:4.2,hospital:.2, weather:.80},
+  {id:2,name:"Sector Bravo", type:"Earthquake Zone", disaster:"Earthquake", severity:.72,population:9800, vulnerable:.28,distance:7.1,hospital:.5, weather:.40},
+  {id:3,name:"Zone Charlie", type:"Cyclone Path",    disaster:"Cyclone",    severity:.91,population:21000,vulnerable:.42,distance:2.8,hospital:.1, weather:.95},
+  {id:4,name:"Block Delta",  type:"Heatwave Zone",   disaster:"Heatwave",   severity:.55,population:6200, vulnerable:.22,distance:11.3,hospital:.7,weather:.60},
+  {id:5,name:"Region Echo",  type:"Flash Flood",     disaster:"Flooding",   severity:.78,population:11500,vulnerable:.31,distance:5.9,hospital:.3, weather:.75},
+  {id:6,name:"Area Foxtrot", type:"Landslide Zone",  disaster:"Landslide",  severity:.62,population:3900, vulnerable:.45,distance:9.4,hospital:.4, weather:.50},
+];
+const resources = {rescue:8, food:450, medical:200, ambulance:5};
+let chatHistory = [];
+let isTyping = false;
+let apiKey = localStorage.getItem('disasteraid_key') || '';
+
+/* ═══════════════════════════════════════════
+   SCORING & ALLOCATION
+═══════════════════════════════════════════ */
+function score(z) {
+  const dn = Math.max(0, 1 - z.distance / 15);
+  const pn = Math.min(1, z.population / 25000);
+  const hi = 1 - z.hospital;
+  return +(0.30*z.severity + 0.25*pn + 0.15*z.vulnerable + 0.15*dn + 0.10*hi + 0.05*z.weather).toFixed(3);
+}
+function level(s){ return s>=.65?'crit':s>=.50?'high':s>=.35?'med':'low' }
+function levelLabel(s){ return s>=.65?'CRITICAL':s>=.50?'HIGH':s>=.35?'MEDIUM':'LOW' }
+function levelColor(s){ return s>=.65?'#f87171':s>=.50?'#f59e0b':s>=.35?'#60a5fa':'#34d399' }
+function disIcon(d){ return {Flooding:'🌊',Earthquake:'🌍',Cyclone:'🌀',Heatwave:'🔥',Landslide:'⛰️'}[d]||'⚠️' }
+
+function sorted() {
+  return zones.map(z=>({...z,score:score(z)})).sort((a,b)=>b.score-a.score);
+}
+function allocated() {
+  const sz = sorted();
+  const sum = sz.reduce((a,z)=>a+z.score,0);
+  return sz.map((z,i)=>({
+    ...z,
+    rescue:   Math.max(1, Math.round(resources.rescue   * z.score/sum)),
+    food:     Math.max(10,Math.round(resources.food     * z.score/sum)),
+    medical:  Math.max(5, Math.round(resources.medical  * z.score/sum)),
+    ambulance:i < resources.ambulance ? 1 : 0
+  }));
+}
+function explain(z) {
+  const r=[];
+  if(z.severity>=.80) r.push(`${Math.round(z.severity*100)}% disaster severity`);
+  if(z.population>=10000) r.push(`${z.population.toLocaleString()} affected people`);
+  if(z.hospital<=.30) r.push("no nearby hospital");
+  if(z.vulnerable>=.35) r.push(`${Math.round(z.vulnerable*100)}% vulnerable population`);
+  if(z.weather>=.75) r.push("extreme weather risk");
+  return r.length ? 'High priority: '+r.join(', ')+'.' : 'Moderate priority based on combined risk factors.';
+}
+
+/* ═══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+let currentTab = 'dashboard';
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+tab).classList.add('active');
+  render();
+}
+function render() {
+  const el = document.getElementById('content');
+  const sz = sorted();
+  const al = allocated();
+  if(currentTab==='dashboard') renderDashboard(el,sz);
+  else if(currentTab==='map')   renderMap(el,sz);
+  else if(currentTab==='allocate') renderAllocate(el,al);
+  else if(currentTab==='chat')  renderChat(el,sz);
+  else if(currentTab==='admin') renderAdmin(el,sz);
+}
+
+/* ═══════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════ */
+function renderDashboard(el,sz) {
+  const totalPop = zones.reduce((a,z)=>a+z.population,0);
+  const crit = sz.filter(z=>z.score>=.65).length;
+  el.innerHTML = `<div class="tab-panel">
+    <div class="sec"><span>Operational Overview</span><span class="sec-badge">${zones.length} Active Zones</span></div>
+    <div class="metrics">
+      <div class="metric-card c-red">
+        <div class="m-label">Total Affected</div>
+        <div class="m-value" style="color:#f87171">${totalPop.toLocaleString()}</div>
+        <div class="m-sub">across ${zones.length} disaster zones</div>
+      </div>
+      <div class="metric-card c-amber">
+        <div class="m-label">Critical Zones</div>
+        <div class="m-value" style="color:var(--accent)">${crit}</div>
+        <div class="m-sub">require immediate dispatch</div>
+      </div>
+      <div class="metric-card c-blue">
+        <div class="m-label">Rescue Teams</div>
+        <div class="m-value" style="color:#60a5fa">${resources.rescue}</div>
+        <div class="m-sub">${resources.ambulance} ambulances available</div>
+      </div>
+      <div class="metric-card c-green">
+        <div class="m-label">Relief Supplies</div>
+        <div class="m-value" style="color:#34d399">${resources.food+resources.medical}</div>
+        <div class="m-sub">food + medical kits total</div>
+      </div>
+    </div>
+    <div class="sec"><span>Priority Ranking — Sorted by Urgency Score</span></div>
+    <div class="zone-grid">
+      ${sz.map((z,i)=>`
+        <div class="zone-card ${level(z.score)}">
+          <div class="side-bar" style="background:${levelColor(z.score)}"></div>
+          <div class="zone-hdr">
+            <div class="zone-rank-wrap">
+              <div class="rank-num ${i===0?'rn1':i===1?'rn2':i===2?'rn3':''}">${i+1}</div>
+              <div>
+                <div class="zone-name">${z.name}</div>
+                <div class="zone-dis">${disIcon(z.disaster)} ${z.disaster} · ${z.type}</div>
+              </div>
+            </div>
+            <span class="pri-badge b-${level(z.score)}">${levelLabel(z.score)}</span>
+          </div>
+          <div class="zone-stats">
+            <div class="z-stat"><div class="z-stat-l">Population</div><div class="z-stat-v">${z.population.toLocaleString()}</div></div>
+            <div class="z-stat"><div class="z-stat-l">Severity</div><div class="z-stat-v">${Math.round(z.severity*100)}%</div></div>
+            <div class="z-stat"><div class="z-stat-l">Vulnerable</div><div class="z-stat-v">${Math.round(z.vulnerable*100)}%</div></div>
+            <div class="z-stat"><div class="z-stat-l">Distance</div><div class="z-stat-v">${z.distance} km</div></div>
+          </div>
+          <div class="score-bar-wrap">
+            <div class="score-bar-top">
+              <span>Priority Score</span>
+              <span style="color:${levelColor(z.score)};font-family:var(--font-data);font-weight:700">${(z.score*100).toFixed(1)}</span>
+            </div>
+            <div class="score-track"><div class="score-fill" style="width:${z.score*100}%;background:${levelColor(z.score)}"></div></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════
+   MAP
+═══════════════════════════════════════════ */
+function renderMap(el,sz) {
+  const max = Math.max(...sz.map(z=>z.score));
+  el.innerHTML = `<div class="tab-panel">
+    <div class="sec"><span>Zone Threat Visualization</span><span class="sec-badge">Intensity Map</span></div>
+    <div class="map-container">
+      ${sz.map(z=>{
+        const t = z.score/max;
+        const bg = `rgba(${Math.round(60+t*180)},${Math.round(80-t*60)},${Math.round(120-t*110)},0.18)`;
+        const bc = `rgba(${Math.round(60+t*180)},${Math.round(80-t*60)},${Math.round(120-t*110)},0.45)`;
+        return `<div class="map-zone" style="background:${bg};border-color:${bc}">
+          <div class="mz-icon">${disIcon(z.disaster)}</div>
+          <div class="mz-name" style="color:${levelColor(z.score)}">${z.name}</div>
+          <div class="mz-score" style="color:${levelColor(z.score)}">${(z.score*100).toFixed(0)}</div>
+          <div class="mz-pop">${z.population.toLocaleString()} people</div>
+          <div class="mz-dis">${z.disaster} · ${z.distance}km away</div>
+          <div style="margin-top:8px"><span class="pri-badge b-${level(z.score)}">${levelLabel(z.score)}</span></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="formula-box">
+      <div class="sec" style="margin-bottom:14px"><span>Priority Score Formula</span></div>
+      <div class="formula">
+        Score = 0.30 × Disaster Severity<br>
+              + 0.25 × Affected Population (normalized)<br>
+              + 0.15 × Vulnerable Population %<br>
+              + 0.15 × Access Difficulty (distance-based)<br>
+              + 0.10 × Medical Urgency (inverse hospital access)<br>
+              + 0.05 × Weather Risk
+      </div>
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:#f87171"></div>Critical (Score ≥ 65)</div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b"></div>High (50–64)</div>
+        <div class="leg"><div class="leg-dot" style="background:#60a5fa"></div>Medium (35–49)</div>
+        <div class="leg"><div class="leg-dot" style="background:#34d399"></div>Low (< 35)</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════
+   ALLOCATE
+═══════════════════════════════════════════ */
+function renderAllocate(el,al) {
+  el.innerHTML = `<div class="tab-panel">
+    <div class="sec"><span>Resource Allocation Plan</span><span class="sec-badge">Score-Weighted Distribution</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px">#</th>
+            <th>Zone</th>
+            <th>Score</th>
+            <th>Resources Assigned</th>
+            <th>AI Justification</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${al.map((z,i)=>`<tr>
+            <td>
+              <div class="rank-num ${i===0?'rn1':i===1?'rn2':i===2?'rn3':''}">${i+1}</div>
+            </td>
+            <td>
+              <div style="font-weight:600;font-size:14px">${z.name}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:1px">${disIcon(z.disaster)} ${z.disaster}</div>
+            </td>
+            <td>
+              <span style="font-family:var(--font-data);font-size:16px;font-weight:700;color:${levelColor(z.score)}">${(z.score*100).toFixed(1)}</span>
+              <div style="margin-top:3px"><span class="pri-badge b-${level(z.score)}">${levelLabel(z.score)}</span></div>
+            </td>
+            <td>
+              <div class="chips">
+                <span class="chip c-rescue">🚑 ${z.rescue} rescue</span>
+                <span class="chip c-food">🍱 ${z.food} food</span>
+                <span class="chip c-med">💊 ${z.medical} medical</span>
+                ${z.ambulance?'<span class="chip c-amb">🚒 1 ambulance</span>':''}
+              </div>
+            </td>
+            <td><div class="explain">${explain(z)}</div></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="sec" style="margin-top:4px"><span>Available Resources</span></div>
+    <div class="metrics">
+      <div class="metric-card c-red">
+        <div class="m-label">Rescue Teams</div>
+        <div class="m-value" style="color:#f87171">${resources.rescue}</div>
+        <div class="m-sub">total available</div>
+      </div>
+      <div class="metric-card c-amber">
+        <div class="m-label">Food Kits</div>
+        <div class="m-value" style="color:var(--accent)">${resources.food}</div>
+        <div class="m-sub">to distribute</div>
+      </div>
+      <div class="metric-card c-blue">
+        <div class="m-label">Medical Kits</div>
+        <div class="m-value" style="color:#60a5fa">${resources.medical}</div>
+        <div class="m-sub">to distribute</div>
+      </div>
+      <div class="metric-card c-green">
+        <div class="m-label">Ambulances</div>
+        <div class="m-value" style="color:#34d399">${resources.ambulance}</div>
+        <div class="m-sub">dispatched to top zones</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════
+   CHAT
+═══════════════════════════════════════════ */
+function renderChat(el,sz) {
+  const ctx = `Active disaster zones:\n${sz.map(z=>`• ${z.name}: ${z.disaster}, score=${(z.score*100).toFixed(1)}, population=${z.population}, severity=${Math.round(z.severity*100)}%, hospital_access=${Math.round(z.hospital*100)}%`).join('\n')}\nAvailable resources: ${resources.rescue} rescue teams, ${resources.food} food kits, ${resources.medical} medical kits, ${resources.ambulance} ambulances.`;
+  window._ctx = ctx;
+
+  el.innerHTML = `<div class="tab-panel" style="height:calc(100vh - 130px);display:flex;flex-direction:column">
+    <div class="sec"><span>AI Disaster Response Advisor</span><span class="sec-badge">Powered by Claude AI</span></div>
+    ${!apiKey ? `<div class="api-banner">
+      <span>⚠️ Enter your Anthropic API key to activate the AI Advisor:</span>
+      <input class="api-input" id="key-inp" type="password" placeholder="sk-ant-..." value="${apiKey}"/>
+      <button class="api-save" onclick="saveKey()">Save</button>
+    </div>` : ''}
+    <div class="chat-shell">
+      <div class="chat-header">
+        <div class="ai-avatar">⚡</div>
+        <div>
+          <div class="ai-name">DisasterAid AI Advisor</div>
+          <div class="ai-sub">Situational awareness: ${zones.length} zones · ${zones.reduce((a,z)=>a+z.population,0).toLocaleString()} affected</div>
+        </div>
+        <div class="ai-status"><div class="status-dot"></div>Online</div>
+      </div>
+      <div class="chat-msgs" id="chat-msgs"></div>
+      <div class="chat-quick">
+        <button class="qbtn" onclick="sq('Which zone needs immediate help first?')">Most critical zone?</button>
+        <button class="qbtn" onclick="sq('Explain the full resource allocation plan')">Explain allocations</button>
+        <button class="qbtn" onclick="sq('What is the priority score formula and how does it work?')">Score formula</button>
+        <button class="qbtn" onclick="sq('Recommend the best route from relief center to the top 3 zones')">Route advice</button>
+        <button class="qbtn" onclick="sq('Which zone has the highest vulnerable population risk?')">Vulnerable population</button>
+      </div>
+      <div class="chat-bar">
+        <input class="chat-in" id="chat-in" placeholder="Ask about zones, resources, routes, decisions…" onkeydown="if(event.key==='Enter')sendMsg()"/>
+        <button class="send-btn" id="send-btn" onclick="sendMsg()">Send ↑</button>
+      </div>
+    </div>
+  </div>`;
+
+  renderMsgs();
+  if(chatHistory.length===0) {
+    chatHistory.push({role:'assistant',content:`Welcome to **DisasterAid Navigator AI**. I have full situational awareness of **${zones.length} disaster zones** with **${zones.reduce((a,z)=>a+z.population,0).toLocaleString()} total affected people**.\n\n🔴 **Top priority: ${sz[0].name}** (score: ${(sz[0].score*100).toFixed(1)}) — ${sz[0].disaster} affecting ${sz[0].population.toLocaleString()} people with ${Math.round(sz[0].severity*100)}% severity.\n\nHow can I assist your emergency response operations?`});
+    renderMsgs();
+  }
+}
+
+function saveKey() {
+  const v = document.getElementById('key-inp')?.value?.trim();
+  if(v){apiKey=v;localStorage.setItem('disasteraid_key',v);}
+  render();
+}
+
+function renderMsgs() {
+  const el = document.getElementById('chat-msgs');
+  if(!el) return;
+  el.innerHTML = chatHistory.map(m=>`
+    <div class="msg ${m.role}">
+      <div class="msg-av ${m.role==='assistant'?'ai':'user'}">${m.role==='assistant'?'⚡':'👤'}</div>
+      <div class="msg-body">${m.content.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br/>')}</div>
+    </div>
+  `).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sq(q){
+  const inp=document.getElementById('chat-in');
+  if(inp){inp.value=q;}
+  sendMsg();
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-in');
+  const btn = document.getElementById('send-btn');
+  const txt = inp?.value?.trim();
+  if(!txt || isTyping) return;
+  inp.value='';
+  isTyping=true;
+  if(btn) btn.disabled=true;
+
+  chatHistory.push({role:'user',content:txt});
+  chatHistory.push({role:'assistant',content:'<div class="typing-dots"><span></span><span></span><span></span></div>'});
+  renderMsgs();
+
+  try {
+    const sys = `You are an expert emergency response AI advisor embedded in DisasterAid Navigator. You help disaster response teams make fast, clear, data-driven decisions.
+
+Current situation:\n${window._ctx||''}
+
+Priority formula: 0.30×severity + 0.25×population + 0.15×vulnerable + 0.15×access_difficulty + 0.10×medical_urgency + 0.05×weather
+
+Be decisive, concise, and action-oriented. Reference specific zone names and numbers. Use **bold** for critical information and zone names. Format responses clearly with line breaks where helpful.`;
+
+    const msgs = chatHistory.slice(0,-1).map(m=>({
+      role:m.role,
+      content:m.content.replace(/<[^>]*>/g,'')
+    }));
+
+    const key = apiKey || prompt('Enter your Anthropic API key (sk-ant-...):');
+    if(!key) { chatHistory[chatHistory.length-1]={role:'assistant',content:'No API key provided. Please add your Anthropic API key using the banner above the chat.'}; isTyping=false; if(btn)btn.disabled=false; renderMsgs(); return; }
+    apiKey=key; localStorage.setItem('disasteraid_key',key);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:sys,
+        messages:msgs
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || (data.error ? `Error: ${data.error.message}` : 'An error occurred.');
+    chatHistory[chatHistory.length-1]={role:'assistant',content:reply};
+  } catch(e) {
+    chatHistory[chatHistory.length-1]={role:'assistant',content:`Connection error: ${e.message}. Please check your API key and network connection.`};
+  }
+  isTyping=false;
+  if(btn) btn.disabled=false;
+  renderMsgs();
+}
+
+/* ═══════════════════════════════════════════
+   ADMIN
+═══════════════════════════════════════════ */
+function renderAdmin(el,sz) {
+  el.innerHTML = `<div class="tab-panel">
+    <div class="sec"><span>Add New Disaster Zone</span></div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="fg"><label class="fl">Zone Name</label><input class="fi" id="a-name" placeholder="e.g. Ward G"/></div>
+        <div class="fg"><label class="fl">Disaster Type</label>
+          <select class="fi" id="a-type">
+            <option>Flooding</option><option>Earthquake</option><option>Cyclone</option>
+            <option>Heatwave</option><option>Landslide</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Severity (0.0 – 1.0)</label><input class="fi" id="a-sev" type="number" min="0" max="1" step="0.01" placeholder="0.75"/></div>
+        <div class="fg"><label class="fl">Affected Population</label><input class="fi" id="a-pop" type="number" placeholder="12000"/></div>
+        <div class="fg"><label class="fl">Vulnerable % (0.0 – 1.0)</label><input class="fi" id="a-vuln" type="number" min="0" max="1" step="0.01" placeholder="0.30"/></div>
+        <div class="fg"><label class="fl">Distance from Center (km)</label><input class="fi" id="a-dist" type="number" placeholder="6.5"/></div>
+        <div class="fg"><label class="fl">Hospital Access (0.0 – 1.0)</label><input class="fi" id="a-hosp" type="number" min="0" max="1" step="0.01" placeholder="0.40"/></div>
+        <div class="fg"><label class="fl">Weather Risk (0.0 – 1.0)</label><input class="fi" id="a-wea" type="number" min="0" max="1" step="0.01" placeholder="0.60"/></div>
+      </div>
+      <button class="btn-add" onclick="addZone()">+ Add Zone to System</button>
+    </div>
+
+    <div class="sec"><span>Update Available Resources</span></div>
+    <div class="form-card">
+      <div class="form-grid">
+        <div class="fg"><label class="fl">Rescue Teams</label><input class="fi" id="r-rescue" type="number" value="${resources.rescue}"/></div>
+        <div class="fg"><label class="fl">Food Kits</label><input class="fi" id="r-food" type="number" value="${resources.food}"/></div>
+        <div class="fg"><label class="fl">Medical Kits</label><input class="fi" id="r-medical" type="number" value="${resources.medical}"/></div>
+        <div class="fg"><label class="fl">Ambulances</label><input class="fi" id="r-amb" type="number" value="${resources.ambulance}"/></div>
+      </div>
+      <button class="btn-add" onclick="updateResources()">Update Resources</button>
+    </div>
+
+    <div class="sec"><span>Manage Zones</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Zone</th><th>Disaster</th><th>Population</th><th>Score</th><th>Action</th></tr></thead>
+        <tbody>
+          ${sz.map((z,i)=>`<tr>
+            <td style="color:var(--text-muted);font-family:var(--font-data)">${i+1}</td>
+            <td style="font-weight:600">${z.name}</td>
+            <td>${disIcon(z.disaster)} ${z.disaster}</td>
+            <td style="font-family:var(--font-data)">${z.population.toLocaleString()}</td>
+            <td><span style="font-family:var(--font-data);font-weight:700;color:${levelColor(z.score)}">${(z.score*100).toFixed(1)}</span></td>
+            <td><button class="btn-rm" onclick="removeZone(${z.id})">Remove</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function addZone() {
+  const name = document.getElementById('a-name').value.trim();
+  if(!name){alert('Please enter a zone name.');return;}
+  const dis = document.getElementById('a-type').value;
+  zones.push({
+    id:Date.now(),name,
+    type:dis+' Zone',disaster:dis,
+    severity:+document.getElementById('a-sev').value||0.5,
+    population:+document.getElementById('a-pop').value||5000,
+    vulnerable:+document.getElementById('a-vuln').value||0.25,
+    distance:+document.getElementById('a-dist').value||8,
+    hospital:+document.getElementById('a-hosp').value||0.4,
+    weather:+document.getElementById('a-wea').value||0.5
+  });
+  render();
+}
+function removeZone(id) {
+  const i=zones.findIndex(z=>z.id===id);
+  if(i!==-1){zones.splice(i,1);render();}
+}
+function updateResources() {
+  resources.rescue   = +document.getElementById('r-rescue').value  || resources.rescue;
+  resources.food     = +document.getElementById('r-food').value    || resources.food;
+  resources.medical  = +document.getElementById('r-medical').value || resources.medical;
+  resources.ambulance= +document.getElementById('r-amb').value     || resources.ambulance;
+  render();
+}
+
+/* ═══════════════════════════════════════════
+   TICKER & CLOCK
+═══════════════════════════════════════════ */
+function updateClock() {
+  const el = document.getElementById('clock');
+  if(el) el.textContent = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+let tickerIndex=0;
+function updateTicker() {
+  const el = document.getElementById('ticker');
+  if(!el) return;
+  const sz=sorted();
+  const items=sz.slice(0,5).map(z=>
+    `<span class="ticker-item">▲ <span class="zone-name">${z.name}</span> · SCORE:${(z.score*100).toFixed(0)} · POP:${z.population.toLocaleString()}</span>`
+  );
+  el.innerHTML = items.join('<span style="margin:0 12px;opacity:0.3">|</span>');
+}
+setInterval(updateClock,1000);
+setInterval(updateTicker,5000);
+updateClock();
+setTimeout(updateTicker,100);
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+render();
+</script>
+</body>
+</html>
